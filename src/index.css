@@ -1,0 +1,105 @@
+
+@import "tailwindcss";
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+/* Hide scrollbars but keep scrolling */
+* {
+  scrollbar-width: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+}
+
+/* Theme transitions */
+body,
+body * {
+  transition-property: background-color, color, border-color;
+  transition-duration: 200ms;
+}
+
+/* LIGHT THEME */
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+[data-theme="light"] body {
+  background: #f8fafc;
+  color: #172033;
+}
+
+/* Main backgrounds */
+[data-theme="light"] [class~="bg-[#0b0b0b]"] {
+  background-color: #f8fafc !important;
+}
+
+[data-theme="light"] [class~="bg-[#101010]"] {
+  background-color: #ffffff !important;
+}
+
+[data-theme="light"] [class~="bg-[#151515]"] {
+  background-color: #ffffff !important;
+}
+
+[data-theme="light"] [class~="bg-[#1e1e1e]"] {
+  background-color: #f1f5f9 !important;
+}
+
+[data-theme="light"] [class~="bg-[#202020]"] {
+  background-color: #e2e8f0 !important;
+}
+
+[data-theme="light"] [class~="bg-[#242424]"],
+[data-theme="light"] [class~="bg-[#252525]"] {
+  background-color: #e9eef5 !important;
+}
+
+[data-theme="light"] [class~="bg-[#111]"] {
+  background-color: #ffffff !important;
+}
+
+/* Text colors */
+[data-theme="light"] [class~="text-white"],
+[data-theme="light"] [class~="text-gray-100"],
+[data-theme="light"] [class~="text-gray-200"] {
+  color: #172033 !important;
+}
+
+[data-theme="light"] [class~="text-gray-300"] {
+  color: #334155 !important;
+}
+
+[data-theme="light"] [class~="text-gray-400"] {
+  color: #475569 !important;
+}
+
+[data-theme="light"] [class~="text-gray-500"],
+[data-theme="light"] [class~="text-gray-600"] {
+  color: #64748b !important;
+}
+
+/* Borders */
+[data-theme="light"] [class~="border-white/5"],
+[data-theme="light"] [class~="border-white/10"],
+[data-theme="light"] [class~="border-white/20"] {
+  border-color: #e2e8f0 !important;
+}
+
+/* Hover backgrounds */
+[data-theme="light"] [class~="hover:bg-[#202020]"]:hover,
+[data-theme="light"] [class~="hover:bg-white/10"]:hover {
+  background-color: #e2e8f0 !important;
+}
