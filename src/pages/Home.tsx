@@ -138,45 +138,41 @@ function Home() {
             </span>
           </div>
 
-          {/* Navbar Buttons */}
           <div className="flex items-center gap-2.5 sm:gap-3">
-
             <button
               onClick={() => navigate("/login")}
-              className="rounded-lg border border-white/10 px-3.5 py-2 text-xs font-medium text-gray-300 transition hover:border-indigo-400/40 hover:bg-white/[0.05] hover:text-white sm:px-4 sm:text-sm"
+              className="rounded-lg border border-white/10 px-3.5 py-2 text-[13px] font-medium text-gray-300 transition hover:border-indigo-400/40 hover:bg-white/[0.05] hover:text-white sm:px-4 sm:text-sm"
             >
               Login
             </button>
 
             <button
               onClick={() => navigate("/register")}
-              className="rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-indigo-500/20 transition hover:brightness-110 sm:px-5 sm:text-sm"
+              className="rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2 text-[13px] font-semibold text-white shadow-lg shadow-indigo-500/20 transition hover:brightness-110 sm:px-5 sm:text-sm"
             >
               Get Started
             </button>
-
           </div>
+
         </div>
       </nav>
 
       {/* Main Hero */}
-      <main className="relative z-10 flex flex-1 flex-col items-center justify-center px-5 pb-10 pt-5 text-center sm:px-8 sm:pt-8">
+      <main className="relative z-10 flex flex-1 flex-col items-center justify-center px-5 py-8 text-center sm:px-8 sm:py-10">
 
-        {/* Animated IRIS Logo */}
+        {/* Animated Logo */}
         <div className="relative mb-5 flex w-full items-center justify-center sm:mb-7">
 
           <div className="pointer-events-none absolute h-48 w-48 rounded-full bg-indigo-600/20 blur-[85px] sm:h-60 sm:w-60" />
 
           <div className="orbit-container">
 
-            {/* Center Core */}
             <div className="absolute z-10 flex items-center justify-center">
               <div className="core-pulse flex h-[68px] w-[68px] items-center justify-center rounded-[22px] border border-indigo-300/30 bg-gradient-to-br from-indigo-500 via-indigo-600 to-violet-700 shadow-2xl">
                 <span className="text-4xl font-bold text-white">I</span>
               </div>
             </div>
 
-            {/* Rotating Orbits */}
             <div className="orbit orbit-one">
               <span className="orbit-dot" />
             </div>
@@ -194,15 +190,15 @@ function Home() {
 
         {/* Badge */}
         <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-indigo-400/20 bg-indigo-500/[0.08] px-3.5 py-1.5">
-          <Sparkles size={13} className="text-indigo-400" />
+          <Sparkles size={14} className="text-indigo-400" />
 
-          <span className="text-[10px] font-medium tracking-wide text-indigo-200 sm:text-xs">
+          <span className="text-[11px] font-medium tracking-wide text-indigo-200 sm:text-xs">
             YOUR PERSONAL AI ASSISTANT
           </span>
         </div>
 
         {/* Heading */}
-        <h1 className="max-w-3xl text-[34px] font-bold leading-[1.2] tracking-tight sm:text-5xl lg:text-6xl">
+        <h1 className="max-w-3xl text-[38px] font-bold leading-[1.2] tracking-tight sm:text-5xl lg:text-6xl">
           Your Ideas.
           <br />
 
@@ -213,38 +209,38 @@ function Home() {
         </h1>
 
         {/* Description */}
-        <p className="mt-4 max-w-md text-[13px] leading-6 text-gray-400 sm:max-w-xl sm:text-sm sm:leading-7">
+        <p className="mt-4 max-w-md text-[15px] leading-7 text-gray-400 sm:max-w-xl sm:text-base">
           Experience a smarter way to think, create and explore.
           IRIS AI transforms your questions into ideas and your
           ideas into possibilities.
         </p>
 
-        {/* Hero Buttons */}
+        {/* Buttons */}
         <div className="mt-7 flex w-full max-w-sm flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center">
 
           <button
             onClick={() => navigate("/register")}
-            className="group flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-7 text-[13px] font-semibold shadow-lg shadow-indigo-600/20 transition hover:-translate-y-0.5 hover:brightness-110 sm:w-auto"
+            className="group flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-7 text-sm font-semibold text-white shadow-lg shadow-indigo-600/20 transition hover:-translate-y-0.5 hover:brightness-110 sm:w-auto"
           >
             Get Started
 
             <ArrowRight
-              size={16}
+              size={17}
               className="transition-transform group-hover:translate-x-1"
             />
           </button>
 
           <button
             onClick={() => navigate("/login")}
-            className="flex min-h-[46px] w-full items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] px-7 text-[13px] font-semibold text-gray-200 transition hover:border-indigo-400/40 hover:bg-white/[0.08] sm:w-auto"
+            className="flex min-h-[48px] w-full items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] px-7 text-sm font-semibold text-gray-200 transition hover:border-indigo-400/40 hover:bg-white/[0.08] sm:w-auto"
           >
             Login
           </button>
 
         </div>
 
-        {/* Powered By */}
-        <div className="mt-9 flex items-center justify-center gap-2 text-[11px] text-gray-500">
+        {/* Powered By - Fixed Spacing */}
+        <div className="mt-7 flex items-center justify-center gap-2 text-xs text-gray-500 sm:mt-8">
           <span>Powered by</span>
           <span className="font-semibold text-indigo-400">
             Google Gemini
@@ -255,7 +251,7 @@ function Home() {
 
       {/* Footer */}
       <footer className="relative z-10 border-t border-white/[0.07] px-5 py-4">
-        <p className="text-center text-[10px] text-gray-600 sm:text-xs">
+        <p className="text-center text-[11px] text-gray-500 sm:text-xs">
           © 2026 IRIS AI. Developed by Aman Kumar.
         </p>
       </footer>
