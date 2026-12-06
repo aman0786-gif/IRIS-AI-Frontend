@@ -1,0 +1,51 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#11112A"/>
+      <stop offset="100%" stop-color="#050508"/>
+    </linearGradient>
+
+    <linearGradient id="iris" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#A5B4FC"/>
+      <stop offset="50%" stop-color="#818CF8"/>
+      <stop offset="100%" stop-color="#7C3AED"/>
+    </linearGradient>
+
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="2.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="64" height="64" rx="18" fill="url(#bg)"/>
+
+  <!-- Orbital Ring -->
+  <ellipse
+    cx="32" cy="32" rx="23" ry="11"
+    transform="rotate(-35 32 32)"
+    fill="none"
+    stroke="#818CF8"
+    stroke-width="1.8"
+    opacity=".85"
+  />
+
+  <!-- Orbit Dot -->
+  <circle cx="51" cy="17" r="3.5" fill="#C4B5FD" filter="url(#glow)"/>
+
+  <!-- Main I -->
+  <path
+    d="M32 18 V46"
+    stroke="url(#iris)"
+    stroke-width="8"
+    stroke-linecap="round"
+    filter="url(#glow)"
+  />
+
+  <!-- Top Highlight -->
+  <circle cx="32" cy="17" r="2" fill="#FFFFFF"/>
+</svg>
