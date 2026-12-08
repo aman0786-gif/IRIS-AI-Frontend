@@ -82,6 +82,7 @@ function Chat() {
 
   const [editingChatId, setEditingChatId] = useState<number | null>(null);
   const [editingTitle, setEditingTitle] = useState("");
+  const [renamingChatId, setRenamingChatId] = useState<number | null>(null);
 
   const [menuChatId, setMenuChatId] = useState<number | null>(null);
   const [menuPosition, setMenuPosition] = useState<MenuPosition | null>(null);
@@ -89,52 +90,118 @@ function Chat() {
   const [deletingChatId, setDeletingChatId] = useState<number | null>(null);
 
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= 768);
+  const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
 
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
   const messageInputRef = useRef<HTMLTextAreaElement>(null);
+  const renameInputRef = useRef<HTMLInputElement>(null);
+  const messagesContainerRef = useRef<HTMLElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  // Keep the app fitted to the visible mobile viewport when the keyboard opens.
+  // Keep the app fitted to the visible mobile viewport and prevent body scroll when keyboard opens.
   useEffect(() => {
+    const html = document.documentElement;
+    const body = document.body;
+
+    const prevHtmlOverflow = html.style.overflow;
+    const prevHtmlHeight = html.style.height;
+    const prevHtmlOverscroll = html.style.overscrollBehavior;
+    const prevBodyOverflow = body.style.overflow;
+    const prevBodyHeight = body.style.height;
+    const prevBodyMinHeight = body.style.minHeight;
+    const prevBodyOverscroll = body.style.overscrollBehavior;
+
+    html.style.overflow = "hidden";
+    html.style.height = "100%";
+    html.style.overscrollBehavior = "none";
+    body.style.overflow = "hidden";
+    body.style.height = "100%";
+    body.style.minHeight = "0";
+    body.style.overscrollBehavior = "none";
+
+    let maxHeight = window.visualViewport?.height ?? window.innerHeight;
+    let lastWidth = window.innerWidth;
+    const timers: number[] = [];
+
     const updateViewport = () => {
       const viewport = window.visualViewport;
+      const width = window.innerWidth;
       const height = viewport?.height ?? window.innerHeight;
-      const offsetTop = viewport?.offsetTop ?? 0;
+      const offsetTop = Math.max(0, viewport?.offsetTop ?? 0);
 
-      document.documentElement.style.setProperty(
-        "--iris-viewport-height",
-        `${height}px`,
-      );
-      document.documentElement.style.setProperty(
-        "--iris-viewport-offset",
-        `${offsetTop}px`,
-      );
+      if (Math.abs(width - lastWidth) > 20 || height > maxHeight) {
+        maxHeight = height;
+        lastWidth = width;
+      }
+
+      if (window.scrollX !== 0 || window.scrollY !== 0) {
+        window.scrollTo(0, 0);
+      }
+
+      html.style.setProperty("--iris-viewport-height", `${height}px`);
+      html.style.setProperty("--iris-viewport-offset", `${offsetTop}px`);
+
+      const activeEl = document.activeElement;
+      const isTextFieldFocused =
+        activeEl instanceof HTMLInputElement ||
+        activeEl instanceof HTMLTextAreaElement;
+
+      const keyboardVisible =
+        width < 768 && isTextFieldFocused && maxHeight - height > 120;
+      setIsKeyboardOpen(keyboardVisible);
+    };
+
+    const scheduleViewportSync = () => {
+      updateViewport();
+      [60, 180, 350].forEach((delay) => {
+        const id = window.setTimeout(updateViewport, delay);
+        timers.push(id);
+      });
     };
 
     updateViewport();
 
     window.addEventListener("resize", updateViewport);
-    window.addEventListener("orientationchange", updateViewport);
+    window.addEventListener("orientationchange", scheduleViewportSync);
+    window.addEventListener("scroll", updateViewport, { passive: true });
+    window.addEventListener("focusin", scheduleViewportSync);
+    window.addEventListener("focusout", scheduleViewportSync);
     window.visualViewport?.addEventListener("resize", updateViewport);
     window.visualViewport?.addEventListener("scroll", updateViewport);
 
     return () => {
+      timers.forEach((id) => window.clearTimeout(id));
       window.removeEventListener("resize", updateViewport);
-      window.removeEventListener("orientationchange", updateViewport);
+      window.removeEventListener("orientationchange", scheduleViewportSync);
+      window.removeEventListener("scroll", updateViewport);
+      window.removeEventListener("focusin", scheduleViewportSync);
+      window.removeEventListener("focusout", scheduleViewportSync);
       window.visualViewport?.removeEventListener("resize", updateViewport);
       window.visualViewport?.removeEventListener("scroll", updateViewport);
-      document.documentElement.style.removeProperty("--iris-viewport-height");
-      document.documentElement.style.removeProperty("--iris-viewport-offset");
+      html.style.removeProperty("--iris-viewport-height");
+      html.style.removeProperty("--iris-viewport-offset");
+      html.style.overflow = prevHtmlOverflow;
+      html.style.height = prevHtmlHeight;
+      html.style.overscrollBehavior = prevHtmlOverscroll;
+      body.style.overflow = prevBodyOverflow;
+      body.style.height = prevBodyHeight;
+      body.style.minHeight = prevBodyMinHeight;
+      body.style.overscrollBehavior = prevBodyOverscroll;
     };
   }, []);
 
-  // Keep the sidebar open on desktop and closed by default on mobile.
+  // Only auto-toggle the sidebar when crossing the desktop/mobile width breakpoint
+  // so mobile virtual keyboard open/close resize events never dismiss the sidebar.
   useEffect(() => {
-    const handleResize = () => setSidebarOpen(window.innerWidth >= 768);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    const mediaQuery = window.matchMedia("(min-width: 768px)");
+    const handleBreakpointChange = (event: MediaQueryListEvent) => {
+      setSidebarOpen(event.matches);
+    };
+
+    mediaQuery.addEventListener("change", handleBreakpointChange);
+    return () => mediaQuery.removeEventListener("change", handleBreakpointChange);
   }, []);
 
   // Load previous conversations
@@ -176,13 +243,31 @@ function Chat() {
     };
   }, []);
 
-  // Scroll to latest message
+  // Scroll to latest message inside the message container without scrolling the window
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({
+    const container = messagesContainerRef.current;
+    if (!container) return;
+
+    container.scrollTo({
+      top: container.scrollHeight,
       behavior: "smooth",
-      block: "end",
     });
   }, [messages, sending]);
+
+  // Keep the active rename input focused and visible when mobile keyboard opens
+  useEffect(() => {
+    if (editingChatId === null) return;
+
+    const focusTimer = window.setTimeout(() => {
+      const input = renameInputRef.current;
+      if (!input) return;
+      input.focus();
+      input.select();
+      input.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }, 80);
+
+    return () => window.clearTimeout(focusTimer);
+  }, [editingChatId]);
 
   // Close chat menu with Escape
   useEffect(() => {
@@ -235,6 +320,19 @@ function Chat() {
 
     if (messageInputRef.current) {
       messageInputRef.current.style.height = "44px";
+      messageInputRef.current.style.height = `${Math.min(
+        Math.max(messageInputRef.current.scrollHeight, 44),
+        160,
+      )}px`;
+    }
+
+    if (window.innerWidth < 768) {
+      window.setTimeout(() => {
+        const container = messagesContainerRef.current;
+        if (container) {
+          container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
+        }
+      }, 220);
     }
   };
 
@@ -243,6 +341,8 @@ function Chat() {
     event: ReactMouseEvent<HTMLButtonElement>,
     chatId: number,
   ) => {
+    event.stopPropagation();
+
     if (menuChatId === chatId) {
       setMenuChatId(null);
       setMenuPosition(null);
@@ -250,30 +350,35 @@ function Chat() {
     }
 
     const rect = event.currentTarget.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const viewportTop = Math.max(0, viewport?.offsetTop ?? 0);
+    const viewportHeight = viewport?.height ?? window.innerHeight;
+    const viewportBottom = viewportTop + viewportHeight;
+    const viewportWidth = viewport?.width ?? window.innerWidth;
 
     const menuWidth = 160;
     const menuHeight = 100;
     const spacing = 8;
 
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const spaceAbove = rect.top;
+    const spaceBelow = viewportBottom - rect.bottom;
+    const spaceAbove = rect.top - viewportTop;
 
     const openAbove =
       spaceBelow < menuHeight + spacing &&
       spaceAbove > spaceBelow;
 
     const top = openAbove
-      ? Math.max(spacing, rect.top - menuHeight - 6)
+      ? Math.max(viewportTop + spacing, rect.top - menuHeight - 6)
       : Math.min(
           rect.bottom + 6,
-          window.innerHeight - menuHeight - spacing,
+          viewportBottom - menuHeight - spacing,
         );
 
     const left = Math.max(
       spacing,
       Math.min(
         rect.right - menuWidth,
-        window.innerWidth - menuWidth - spacing,
+        viewportWidth - menuWidth - spacing,
       ),
     );
 
@@ -396,6 +501,8 @@ function Chat() {
 
   // Rename conversation
   const renameChat = async (chatId: number) => {
+    if (renamingChatId !== null) return;
+
     const title = editingTitle.trim();
 
     if (!title) {
@@ -404,6 +511,7 @@ function Chat() {
     }
 
     try {
+      setRenamingChatId(chatId);
       await chatService.renameChat(chatId, title);
 
       setChats((previous) =>
@@ -425,6 +533,8 @@ function Chat() {
       } else {
         toast.error("Unable to rename chat.");
       }
+    } finally {
+      setRenamingChatId(null);
     }
   };
 
@@ -488,7 +598,7 @@ function Chat() {
 
   // Enter to send, Shift + Enter for new line
   const handleKeyDown = (e: ReactKeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       e.currentTarget.form?.requestSubmit();
     }
@@ -572,14 +682,18 @@ function Chat() {
         <button
           type="button"
           aria-label="Close sidebar"
-          onClick={() => setSidebarOpen(false)}
-          className="fixed inset-0 z-40 bg-black/70 backdrop-blur-[2px] md:hidden"
+          onClick={() => {
+            setMenuChatId(null);
+            setMenuPosition(null);
+            setSidebarOpen(false);
+          }}
+          className="absolute inset-0 z-40 bg-black/70 backdrop-blur-[2px] md:hidden"
         />
       )}
 
       {/* SIDEBAR: DRAWER ON MOBILE, COLLAPSIBLE PANEL ON DESKTOP */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex h-full w-72 flex-col overflow-hidden bg-[#080808] shadow-2xl shadow-black/40 transition-transform duration-300 ease-in-out md:relative md:z-auto md:shrink-0 md:shadow-none md:transition-[width] ${
+        className={`absolute inset-y-0 left-0 z-50 flex h-full w-72 flex-col overflow-hidden bg-[#080808] shadow-2xl shadow-black/40 transition-transform duration-300 ease-in-out md:relative md:z-auto md:shrink-0 md:shadow-none md:transition-[width] ${
           sidebarOpen ? "translate-x-0 md:w-72" : "-translate-x-full md:w-0 md:translate-x-0"
         }`}
       >
@@ -652,8 +766,10 @@ function Chat() {
                         }}
                       >
                         <input
+                          ref={renameInputRef}
                           autoFocus
                           value={editingTitle}
+                          disabled={renamingChatId === chatId}
                           onChange={(event) =>
                             setEditingTitle(event.target.value)
                           }
@@ -661,23 +777,29 @@ function Chat() {
                             if (event.key === "Escape") cancelRename();
                           }}
                           maxLength={100}
-                          className="min-w-0 flex-1 rounded-lg border border-indigo-400/30 bg-[#111111] px-2 py-2 text-base text-white outline-none focus:border-indigo-400"
+                          className="min-w-0 flex-1 rounded-lg border border-indigo-400/30 bg-[#111111] px-2.5 py-2 text-base text-white outline-none focus:border-indigo-400 md:py-1.5 md:text-xs"
                           aria-label="Chat title"
                         />
 
                         <button
                           type="submit"
                           title="Save name"
-                          className="rounded-md p-1.5 text-green-400 transition hover:bg-white/10"
+                          disabled={renamingChatId === chatId}
+                          className="rounded-md p-1.5 text-green-400 transition hover:bg-white/10 disabled:opacity-50"
                         >
-                          <Check size={15} />
+                          {renamingChatId === chatId ? (
+                            <LoaderCircle size={15} className="animate-spin" />
+                          ) : (
+                            <Check size={15} />
+                          )}
                         </button>
 
                         <button
                           type="button"
                           title="Cancel"
+                          disabled={renamingChatId === chatId}
                           onClick={cancelRename}
-                          className="rounded-md p-1.5 text-gray-400 transition hover:bg-white/10"
+                          className="rounded-md p-1.5 text-gray-400 transition hover:bg-white/10 disabled:opacity-50"
                         >
                           <X size={15} />
                         </button>
@@ -711,7 +833,7 @@ function Chat() {
                           className={`mr-2 rounded-lg p-2 text-gray-500 transition hover:bg-white/10 hover:text-white ${
                             isMenuOpen
                               ? "bg-white/10 text-white"
-                              : "sm:opacity-0 sm:group-hover:opacity-100"
+                              : "md:opacity-0 md:group-hover:opacity-100"
                           }`}
                         >
                           <MoreHorizontal size={17} />
@@ -823,7 +945,11 @@ function Chat() {
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() => setSidebarOpen((previous) => !previous)}
+              onClick={() => {
+                setMenuChatId(null);
+                setMenuPosition(null);
+                setSidebarOpen((previous) => !previous);
+              }}
               title={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
               aria-label={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
               aria-expanded={sidebarOpen}
@@ -849,7 +975,10 @@ function Chat() {
         </header>
 
         {/* MESSAGE AREA */}
-        <section className="min-h-0 min-w-0 w-full flex-1 overflow-y-auto overscroll-contain px-3 py-6 sm:px-6 sm:py-8 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+        <section
+          ref={messagesContainerRef}
+          className="min-h-0 min-w-0 w-full flex-1 overflow-y-auto overscroll-contain px-3 py-6 sm:px-6 sm:py-8 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+        >
           {messages.length === 0 ? (
             <div className="flex min-h-full flex-col items-center justify-center pb-20">
               <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-500/10 shadow-lg shadow-indigo-500/5">
@@ -1127,7 +1256,13 @@ function Chat() {
         </section>
 
         {/* BOTTOM INPUT */}
-        <div className="w-full min-w-0 shrink-0 bg-black px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-4">
+        <div
+          className={`w-full min-w-0 shrink-0 bg-black px-3 sm:px-6 sm:pt-3 sm:pb-4 ${
+            isKeyboardOpen
+              ? "pt-2 pb-2"
+              : "pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+          }`}
+        >
           <div className="mx-auto w-full min-w-0 max-w-4xl">
             <form
               onSubmit={sendMessage}
@@ -1170,9 +1305,11 @@ function Chat() {
               </div>
             </form>
 
-            <p className="mt-3 text-center text-[10px] text-gray-600">
-              IRIS AI can make mistakes. Verify important information.
-            </p>
+            {!isKeyboardOpen && (
+              <p className="mt-3 text-center text-[10px] text-gray-600">
+                IRIS AI can make mistakes. Verify important information.
+              </p>
+            )}
           </div>
         </div>
       </main>
