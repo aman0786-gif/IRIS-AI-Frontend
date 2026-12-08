@@ -96,6 +96,40 @@ function Chat() {
   const messageInputRef = useRef<HTMLTextAreaElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
+  // Keep the app fitted to the visible mobile viewport when the keyboard opens.
+  useEffect(() => {
+    const updateViewport = () => {
+      const viewport = window.visualViewport;
+      const height = viewport?.height ?? window.innerHeight;
+      const offsetTop = viewport?.offsetTop ?? 0;
+
+      document.documentElement.style.setProperty(
+        "--iris-viewport-height",
+        `${height}px`,
+      );
+      document.documentElement.style.setProperty(
+        "--iris-viewport-offset",
+        `${offsetTop}px`,
+      );
+    };
+
+    updateViewport();
+
+    window.addEventListener("resize", updateViewport);
+    window.addEventListener("orientationchange", updateViewport);
+    window.visualViewport?.addEventListener("resize", updateViewport);
+    window.visualViewport?.addEventListener("scroll", updateViewport);
+
+    return () => {
+      window.removeEventListener("resize", updateViewport);
+      window.removeEventListener("orientationchange", updateViewport);
+      window.visualViewport?.removeEventListener("resize", updateViewport);
+      window.visualViewport?.removeEventListener("scroll", updateViewport);
+      document.documentElement.style.removeProperty("--iris-viewport-height");
+      document.documentElement.style.removeProperty("--iris-viewport-offset");
+    };
+  }, []);
+
   // Keep the sidebar open on desktop and closed by default on mobile.
   useEffect(() => {
     const handleResize = () => setSidebarOpen(window.innerWidth >= 768);
@@ -525,7 +559,13 @@ function Chat() {
   };
 
   return (
-    <div className="fixed inset-0 flex w-full min-w-0 overflow-hidden bg-black text-white">
+    <div
+      className="fixed inset-x-0 flex w-full min-w-0 overflow-hidden bg-black text-white"
+      style={{
+        top: "var(--iris-viewport-offset, 0px)",
+        height: "var(--iris-viewport-height, 100dvh)",
+      }}
+    >
 
       {/* MOBILE SIDEBAR BACKDROP */}
       {sidebarOpen && (
@@ -621,7 +661,7 @@ function Chat() {
                             if (event.key === "Escape") cancelRename();
                           }}
                           maxLength={100}
-                          className="min-w-0 flex-1 rounded-lg border border-indigo-400/30 bg-black px-2 py-2 text-base text-white outline-none focus:border-indigo-400 sm:text-xs"
+                          className="min-w-0 flex-1 rounded-lg border border-indigo-400/30 bg-[#111111] px-2 py-2 text-base text-white outline-none focus:border-indigo-400"
                           aria-label="Chat title"
                         />
 
