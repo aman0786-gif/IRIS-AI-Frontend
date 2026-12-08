@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 import type {
   FormEvent,
@@ -526,7 +525,7 @@ function Chat() {
   };
 
   return (
-    <div className="flex h-[100dvh] w-full min-w-0 overflow-hidden bg-black text-white">
+    <div className="fixed inset-0 flex w-full min-w-0 overflow-hidden bg-black text-white">
 
       {/* MOBILE SIDEBAR BACKDROP */}
       {sidebarOpen && (
@@ -622,7 +621,7 @@ function Chat() {
                             if (event.key === "Escape") cancelRename();
                           }}
                           maxLength={100}
-                          className="min-w-0 flex-1 rounded-lg border border-indigo-400/30 bg-black px-2 py-2 text-xs text-white outline-none focus:border-indigo-400"
+                          className="min-w-0 flex-1 rounded-lg border border-indigo-400/30 bg-black px-2 py-2 text-base text-white outline-none focus:border-indigo-400 sm:text-xs"
                           aria-label="Chat title"
                         />
 
@@ -810,7 +809,7 @@ function Chat() {
         </header>
 
         {/* MESSAGE AREA */}
-        <section className="min-h-0 min-w-0 w-full flex-1 overflow-y-auto px-3 py-6 sm:px-6 sm:py-8 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+        <section className="min-h-0 min-w-0 w-full flex-1 overflow-y-auto overscroll-contain px-3 py-6 sm:px-6 sm:py-8 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           {messages.length === 0 ? (
             <div className="flex min-h-full flex-col items-center justify-center pb-20">
               <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-500/10 shadow-lg shadow-indigo-500/5">
@@ -1088,7 +1087,7 @@ function Chat() {
         </section>
 
         {/* BOTTOM INPUT */}
-        <div className="w-full min-w-0 shrink-0 bg-black px-3 pb-3 pt-3 sm:px-6 sm:pb-4">
+        <div className="w-full min-w-0 shrink-0 bg-black px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-4">
           <div className="mx-auto w-full min-w-0 max-w-4xl">
             <form
               onSubmit={sendMessage}
@@ -1103,7 +1102,7 @@ function Chat() {
                 onKeyDown={handleKeyDown}
                 placeholder="Ask IRIS AI anything..."
                 disabled={sending}
-                className={`w-full resize-none overflow-y-auto bg-transparent px-2 text-[13px] leading-7 text-white outline-none placeholder:text-gray-500 sm:text-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden transition-all duration-200 ${
+                className={`w-full resize-none overflow-y-auto bg-transparent px-2 text-base leading-7 text-white outline-none placeholder:text-gray-500 sm:text-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden transition-all duration-200 ${
                   inputCompact ? "min-h-8 py-1" : "min-h-11 py-2"
                 }`}
               />
