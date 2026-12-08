@@ -89,13 +89,20 @@ function Chat() {
 
   const [deletingChatId, setDeletingChatId] = useState<number | null>(null);
 
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= 768);
 
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
   const messageInputRef = useRef<HTMLTextAreaElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+
+  // Keep the sidebar open on desktop and closed by default on mobile.
+  useEffect(() => {
+    const handleResize = () => setSidebarOpen(window.innerWidth >= 768);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   // Load previous conversations
   useEffect(() => {
@@ -248,6 +255,7 @@ function Chat() {
       setMenuPosition(null);
       setActiveChatId(chatId);
       setMessages([]);
+      if (window.innerWidth < 768) setSidebarOpen(false);
       resetInput();
 
       const data = await chatService.getMessages(chatId);
@@ -277,6 +285,7 @@ function Chat() {
       setChats((previous) => [createdChat, ...previous]);
       setActiveChatId(newChatId);
       setMessages([]);
+      if (window.innerWidth < 768) setSidebarOpen(false);
 
       setMenuChatId(null);
       setMenuPosition(null);
@@ -517,12 +526,22 @@ function Chat() {
   };
 
   return (
-    <div className="flex h-screen overflow-hidden bg-black text-white">
+    <div className="flex h-[100dvh] w-full min-w-0 overflow-hidden bg-black text-white">
 
-      {/* SIDEBAR */}
+      {/* MOBILE SIDEBAR BACKDROP */}
+      {sidebarOpen && (
+        <button
+          type="button"
+          aria-label="Close sidebar"
+          onClick={() => setSidebarOpen(false)}
+          className="fixed inset-0 z-40 bg-black/70 backdrop-blur-[2px] md:hidden"
+        />
+      )}
+
+      {/* SIDEBAR: DRAWER ON MOBILE, COLLAPSIBLE PANEL ON DESKTOP */}
       <aside
-        className={`flex h-full shrink-0 flex-col overflow-hidden bg-[#080808] transition-[width] duration-300 ease-in-out ${
-          sidebarOpen ? "w-72" : "w-0"
+        className={`fixed inset-y-0 left-0 z-50 flex h-full w-72 flex-col overflow-hidden bg-[#080808] shadow-2xl shadow-black/40 transition-transform duration-300 ease-in-out md:relative md:z-auto md:shrink-0 md:shadow-none md:transition-[width] ${
+          sidebarOpen ? "translate-x-0 md:w-72" : "-translate-x-full md:w-0 md:translate-x-0"
         }`}
       >
         <div className="flex h-full w-72 flex-col">
@@ -758,7 +777,7 @@ function Chat() {
       )}
 
       {/* MAIN CHAT */}
-      <main className="relative flex min-w-0 flex-1 flex-col bg-black">
+      <main className="relative flex h-full min-h-0 min-w-0 w-full flex-1 flex-col bg-black">
 
         {/* Header */}
         <header className="z-10 flex h-16 shrink-0 items-center justify-between bg-black px-4 sm:px-6">
@@ -791,7 +810,7 @@ function Chat() {
         </header>
 
         {/* MESSAGE AREA */}
-        <section className="flex-1 overflow-y-auto px-4 py-8 sm:px-6 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+        <section className="min-h-0 min-w-0 w-full flex-1 overflow-y-auto px-3 py-6 sm:px-6 sm:py-8 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           {messages.length === 0 ? (
             <div className="flex min-h-full flex-col items-center justify-center pb-20">
               <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-500/10 shadow-lg shadow-indigo-500/5">
@@ -811,7 +830,7 @@ function Chat() {
               </p>
             </div>
           ) : (
-            <div className="mx-auto max-w-4xl space-y-9 pb-6">
+            <div className="mx-auto w-full min-w-0 max-w-4xl space-y-7 pb-6 sm:space-y-9">
               {messages.map((item, index) => {
                 const isUser = isUserMessage(item.role);
 
@@ -1069,8 +1088,8 @@ function Chat() {
         </section>
 
         {/* BOTTOM INPUT */}
-        <div className="w-full shrink-0 bg-black px-4 pb-4 pt-3 sm:px-6">
-          <div className="mx-auto max-w-4xl">
+        <div className="w-full min-w-0 shrink-0 bg-black px-3 pb-3 pt-3 sm:px-6 sm:pb-4">
+          <div className="mx-auto w-full min-w-0 max-w-4xl">
             <form
               onSubmit={sendMessage}
               className="rounded-2xl bg-[#111111] px-4 py-3 shadow-2xl shadow-black/30 transition focus-within:bg-[#151515]"
